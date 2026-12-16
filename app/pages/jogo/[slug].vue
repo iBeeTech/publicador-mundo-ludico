@@ -3,18 +3,31 @@ const route = useRoute()
 const supabase = useSupabaseClient()
 const urlDoJogo = useJogoUrl()
 
-const { data: jogo } = await useAsyncData(`jogo-${route.params.id}`, async () => {
+// Links antigos usavam o id (uuid). Eles continuam valendo: buscamos pelo id
+// e mandamos a pessoa para o endereço novo, curto.
+const FORMATO_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const parametro = String(route.params.slug)
+const ehLinkAntigo = FORMATO_UUID.test(parametro)
+
+const { data: jogo } = await useAsyncData(`jogo-${parametro}`, async () => {
   const { data, error } = await supabase
     .from('vw_jogos_publicos')
     .select('*')
-    .eq('id', route.params.id as string)
+    .eq(ehLinkAntigo ? 'id' : 'slug', parametro)
     .maybeSingle()
-  if (error) return null
+  if (error) {
+    console.error('Não foi possível carregar o jogo', error.message)
+    return null
+  }
   return data as unknown as {
-    id: string; titulo: string; descricao: string | null; pasta: string
+    id: string; slug: string; titulo: string; descricao: string | null; pasta: string
     largura: number; altura: number; autor: string
   } | null
 })
+
+if (ehLinkAntigo && jogo.value?.slug) {
+  await navigateTo(`/jogo/${jogo.value.slug}`, { redirectCode: 301, replace: true })
+}
 
 const src = computed(() => (jogo.value ? urlDoJogo(jogo.value.pasta) : null))
 const palco = ref<HTMLElement | null>(null)

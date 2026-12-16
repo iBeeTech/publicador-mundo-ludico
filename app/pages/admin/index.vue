@@ -8,7 +8,7 @@ interface Aluno {
   turma: string | null; autorizacao_responsavel: boolean
 }
 interface Jogo {
-  id: string; aluno_id: string; titulo: string; pasta: string
+  id: string; slug: string; aluno_id: string; titulo: string; pasta: string
   publicado: boolean; bytes: number; jogadas: number; criado_em: string
   alunos: { nome_exibicao: string; autorizacao_responsavel: boolean } | null
 }
@@ -23,7 +23,7 @@ const aviso = ref('')
 const { data: jogos, refresh } = await useAsyncData('admin-jogos', async () => {
   const { data, error } = await supabase
     .from('jogos')
-    .select('id, aluno_id, titulo, pasta, publicado, bytes, jogadas, criado_em, alunos(nome_exibicao, autorizacao_responsavel)')
+    .select('id, slug, aluno_id, titulo, pasta, publicado, bytes, jogadas, criado_em, alunos(nome_exibicao, autorizacao_responsavel)')
     .order('criado_em', { ascending: false })
   if (error) throw error
   return (data ?? []) as unknown as Jogo[]
@@ -168,7 +168,7 @@ useHead({ title: 'Painel — Arcade Mundo Lúdico' })
                 </td>
                 <td>
                   <div class="acoes">
-                    <NuxtLink :to="`/jogo/${l.jogo.id}`" class="btn pequeno">Ver</NuxtLink>
+                    <NuxtLink :to="`/jogo/${l.jogo.slug}`" class="btn pequeno">Ver</NuxtLink>
                     <button type="button" class="btn pequeno" @click="alternar(l.jogo)">
                       {{ l.jogo.publicado ? 'Despublicar' : 'Publicar' }}
                     </button>

@@ -173,3 +173,99 @@ from public.jogos j
 join public.alunos a on a.id = j.aluno_id
 where j.publicado = true
   and a.autorizacao_responsavel = true;
+
+-- ---------- 8. Endereço curto e legível (slug) ----------
+-- Em vez de /jogo/8f24354f-bcb7-..., o link vira /jogo/corrida-espacial-gabriel-s.
+-- O slug nasce do título + nome de exibição (que já é público) e NÃO muda
+-- depois, para os links compartilhados no WhatsApp continuarem funcionando.
+-- Os links antigos com o id seguem valendo: a página redireciona para o novo.
+
+alter table public.jogos add column if not exists slug text;
+
+-- Texto → "texto-assim": sem acento, minúsculo, só letras, números e hífen.
+create or replace function public.slugificar(texto text)
+returns text
+language sql
+immutable
+as $$
+  select trim(both '-' from regexp_replace(
+    lower(translate(
+      coalesce(texto, ''),
+      'áàâãäåéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÅÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ',
+      'aaaaaaeeeeiiiiooooouuuucnaaaaaaeeeeiiiiooooouuuucn'
+    )),
+    '[^a-z0-9]+', '-', 'g'
+  ));
+$$;
+
+-- Preenche o slug ao criar o jogo. Se já existir, acrescenta -2, -3...
+create or replace function public.gerar_slug_jogo()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  titulo_slug text;
+  autor_slug  text;
+  base        text;
+  candidato   text;
+  n           int := 1;
+begin
+  if coalesce(new.slug, '') <> '' then
+    return new;
+  end if;
+
+  titulo_slug := trim(both '-' from left(slugificar(new.titulo), 40));
+  select slugificar(a.nome_exibicao) into autor_slug from alunos a where a.id = new.aluno_id;
+
+  base := concat_ws('-', nullif(titulo_slug, ''), nullif(autor_slug, ''));
+  if coalesce(base, '') = '' then base := 'jogo'; end if;
+
+  candidato := base;
+  while exists (select 1 from jogos j where j.slug = candidato and j.id <> new.id) loop
+    n := n + 1;
+    candidato := base || '-' || n;
+  end loop;
+
+  new.slug := candidato;
+  return new;
+end;
+$$;
+
+drop trigger if exists jogos_slug on public.jogos;
+create trigger jogos_slug
+  before insert or update of slug on public.jogos
+  for each row execute function public.gerar_slug_jogo();
+
+-- Jogos que já existiam: o mais antigo fica com o slug "limpo".
+do $$
+declare r record;
+begin
+  for r in select id from public.jogos where slug is null order by criado_em loop
+    update public.jogos set slug = null where id = r.id;
+  end loop;
+end;
+$$;
+
+alter table public.jogos alter column slug set not null;
+create unique index if not exists jogos_slug_idx on public.jogos (slug);
+
+create or replace view public.vw_jogos_publicos as
+select
+  j.id,
+  j.titulo,
+  j.descricao,
+  j.pasta,
+  j.capa_path,
+  j.largura,
+  j.altura,
+  j.criado_em,
+  a.nome_exibicao as autor,
+  a.id            as autor_id,
+  j.jogadas,
+  j.slug
+from public.jogos j
+join public.alunos a on a.id = j.aluno_id
+where j.publicado = true
+  and a.autorizacao_responsavel = true;

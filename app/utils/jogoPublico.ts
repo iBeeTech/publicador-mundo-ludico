@@ -1,6 +1,7 @@
 /** Uma linha da view vw_jogos_publicos (o que a galeria pública enxerga). */
 export interface JogoPublico {
   id: string
+  slug: string
   titulo: string
   descricao: string | null
   pasta: string

@@ -104,6 +104,11 @@ há limite prático, o progresso aparece para o professor, e o projeto fica sem 
 **Por que o id do jogo vira o nome da pasta.** Cada jogo mora em `jogos/<uuid>/`. Dois
 alunos podem ter jogos com o mesmo nome sem conflito, e apagar um jogo é apagar um prefixo.
 
+**Por que o link do jogo usa um slug e não o id.** O endereço público é
+`/jogo/<titulo>-<aluno>` (ex: `/jogo/corrida-espacial-gabriel-s`), gerado pelo banco
+quando o jogo é criado. Ele usa só o nome de exibição, que já é público, e não muda
+depois, para não quebrar links compartilhados. Links antigos com o uuid redirecionam.
+
 **Por que o registro é criado antes do upload.** É preciso ter o `id` para montar o
 caminho da pasta. Se o envio falhar no meio, o registro é desfeito automaticamente, então
 não sobra jogo quebrado na lista.

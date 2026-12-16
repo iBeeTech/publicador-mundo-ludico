@@ -11,7 +11,7 @@ const supabase = useSupabaseClient()
 const erro = ref('')
 const lendo = ref(false)
 const enviando = ref(false)
-const feito = ref<{ id: string; titulo: string } | null>(null)
+const feito = ref<{ slug: string; titulo: string } | null>(null)
 const progresso = reactive({ feitos: 0, total: 0 })
 
 const arquivoZip = ref<File | null>(null)
@@ -85,12 +85,12 @@ async function publicar() {
       publicado: false,
       bytes: lido.value.bytes
     })
-    .select('id')
+    .select('id, slug')
     .single()
 
   if (e1 || !criado) { enviando.value = false; erro.value = e1?.message ?? 'Falha ao criar o jogo.'; return }
 
-  const id = (criado as { id: string }).id
+  const { id, slug } = criado as { id: string; slug: string }
   const pasta = `${id}/`
 
   // 2. Sobe os arquivos mantendo a estrutura de pastas do export.
@@ -120,7 +120,7 @@ async function publicar() {
 
   enviando.value = false
   if (e2) { erro.value = e2.message; return }
-  feito.value = { id, titulo: form.titulo.trim() }
+  feito.value = { slug, titulo: form.titulo.trim() }
 }
 
 function recomecar() {
@@ -149,7 +149,7 @@ useHead({ title: 'Publicar jogo — Arcade Mundo Lúdico' })
         <b>{{ feito.titulo }}</b> foi enviado com sucesso.
       </p>
       <div class="acoes">
-        <NuxtLink :to="`/jogo/${feito.id}`" class="btn principal">Jogar agora</NuxtLink>
+        <NuxtLink :to="`/jogo/${feito.slug}`" class="btn principal">Jogar agora</NuxtLink>
         <button type="button" class="btn" @click="recomecar">Publicar outro</button>
         <NuxtLink to="/admin" class="btn">Ir ao painel</NuxtLink>
       </div>
